@@ -447,6 +447,38 @@
   "text": "쪼아요",
   "reg": "stim"
  },
+ "baji": {
+  "text": "바지",
+  "reg": "stim"
+ },
+ "banji": {
+  "text": "반지",
+  "reg": "stim"
+ },
+ "agi": {
+  "text": "아기",
+  "reg": "stim"
+ },
+ "akgi": {
+  "text": "악기",
+  "reg": "stim"
+ },
+ "gogi": {
+  "text": "고기",
+  "reg": "stim"
+ },
+ "gonggi": {
+  "text": "공기",
+  "reg": "stim"
+ },
+ "bada": {
+  "text": "바다",
+  "reg": "stim"
+ },
+ "badak": {
+  "text": "바닥",
+  "reg": "stim"
+ },
  "ssal": {
   "text": "쌀",
   "reg": "stim"

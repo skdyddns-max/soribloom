@@ -423,6 +423,38 @@
   "word": "쪼아요",
   "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a chicken pecking at grain on the ground"
  },
+ "baji": {
+  "word": "바지",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a pair of child's blue jeans laid flat, front view"
+ },
+ "banji": {
+  "word": "반지",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a single shiny gold ring with a small sparkling gem, close-up"
+ },
+ "agi": {
+  "word": "아기",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a smiling baby sitting up, wearing a white onesie, full body"
+ },
+ "akgi": {
+  "word": "악기",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a group of children's musical instruments together: a small drum, a xylophone, a tambourine and a toy guitar"
+ },
+ "gogi": {
+  "word": "고기",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: slices of Korean barbecue meat grilling on a round grill plate"
+ },
+ "gonggi": {
+  "word": "공기",
+  "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: five colorful plastic Korean gonggi game stones on a white table, close-up"
+ },
+ "bada": {
+  "word": "바다",
+  "prompt": "Realistic studio photograph, single subject centered, bright even lighting, high detail, no text, no watermark, square 1:1: a wide blue sea with gentle waves under a clear sky, seen from a sandy beach"
+ },
+ "badak": {
+  "word": "바닥",
+  "prompt": "Realistic photograph, bright even lighting, no text, no watermark, square 1:1: an empty room seen from a low angle so the light wooden floor fills most of the picture, a white wall at the back, nothing else in the room"
+ },
  "ssal": {
   "word": "쌀",
   "prompt": "Realistic studio photograph, single subject centered, plain soft white background, bright even lighting, high detail, no text, no watermark, square 1:1: a pile of uncooked white rice grains"
