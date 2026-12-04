@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#173F2B">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <header class="band">
@@ -16,7 +16,7 @@
     <div><h1>소리블룸 · 선생님</h1><div class="sub">아동별 목표 설정 → 링크 발송 → 결과 확인</div></div>
     <span class="spacer"></span>
     <span id="online" class="sub"></span>
-    <a href="index.html">체험 열기 ↗</a>
+    <a href="#" id="logout" style="margin-right:10px">잠그기</a><a href="index.html">체험 열기 ↗</a>
   </div>
 </header>
 
@@ -25,9 +25,10 @@
   <!-- PIN -->
   <section id="t-pin" class="hidden">
     <div class="card" style="max-width:380px;margin:40px auto">
-      <h2>비밀번호</h2>
+      <h2>선생님 열쇠</h2>
       <form id="pinform">
-        <label class="field"><span>선생님 PIN</span><input type="password" id="pin" inputmode="numeric" autocomplete="off" autofocus></label>
+        <label class="field"><span>선생님 열쇠</span><input type="password" id="pin" autocomplete="off" autofocus></label>
+        <p class="muted" style="margin:0 0 10px">한 번 넣으면 이 기기에서는 기억해요. 공용 기기라면 다 쓴 뒤 '잠그기'를 눌러 주세요.</p>
         <button class="btn block" type="submit">들어가기</button>
         <p id="pinerr" class="muted" style="color:var(--danger);margin-top:8px"></p>
       </form>
@@ -108,10 +109,10 @@
   </section>
 </main>
 <div class="toast" id="toast"></div>
-<script src="js/qrcode.min.js?v=8"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/words.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
-<script src="js/teacher.js?v=8"></script>
+<script src="js/qrcode.min.js?v=9"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/words.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
+<script src="js/teacher.js?v=9"></script>
 </body>
 </html>

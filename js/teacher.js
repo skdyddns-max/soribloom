@@ -1,26 +1,37 @@
-/* 소리블룸 — 선생님 화면(PIN · 아동 설정 · 링크 · 결과) */
+/* 소리블룸 — 선생님 화면(선생님 열쇠 · 아동 설정 · 링크 · 결과) */
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = v => (Number.isFinite(+v) ? +v : 0);
+  const lbl = id => esc(SB_PAIR_LABEL(pairById[id]) || id);
   const PAIRS = window.SB_PAIRS, GROUPS = window.SB_GROUPS;
   const pairById = Object.fromEntries(PAIRS.map(p => [p.id, p]));
   const groupLabel = Object.fromEntries([...GROUPS.syl, ...GROUPS.jong, ...GROUPS.cho].map(g => [g.id, g.label]));
   let children = [], current = null, editing = null;
 
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
-  async function sha256(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const fmtDate = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
 
-  /* ---- PIN ---- */
+  /* ---- 선생님 열쇠 ---- 서버 함수가 열쇠를 확인한다(화면 PIN은 보호 수단이 아니어서 없앰). 이 기기에만 기억. */
+  const KEY_LS = 'sb.teacherKey';
+  const getSaved = () => { try { return localStorage.getItem(KEY_LS) || ''; } catch { return ''; } };
+  const saveKey = k => { try { localStorage.setItem(KEY_LS, k); } catch {} };
+  function enter(k) { SBStore.setTeacherKey(k); $('#t-pin').classList.add('hidden'); $('#t-main').classList.remove('hidden'); boot(); }
   async function gate() {
-    if (sessionStorage.getItem('sb.teacher') === '1') { $('#t-main').classList.remove('hidden'); boot(); return; }
+    const saved = getSaved();
+    if (saved && await SBStore.checkTeacherKey(saved) === true) return enter(saved);
     $('#t-pin').classList.remove('hidden');
     $('#pinform').onsubmit = async e => {
       e.preventDefault();
-      if (await sha256($('#pin').value.trim()) === TEACHER_PIN_HASH) { sessionStorage.setItem('sb.teacher', '1'); $('#t-pin').classList.add('hidden'); $('#t-main').classList.remove('hidden'); boot(); }
-      else $('#pinerr').textContent = 'PIN이 맞지 않아요.';
+      const k = $('#pin').value.trim(); if (!k) return;
+      $('#pinerr').textContent = '확인 중…';
+      const ok = await SBStore.checkTeacherKey(k);
+      if (ok === true) { saveKey(k); $('#pinerr').textContent = ''; enter(k); }
+      else $('#pinerr').textContent = ok === false ? '열쇠가 맞지 않아요.' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
     };
   }
+  $('#logout') && ($('#logout').onclick = () => { try { localStorage.removeItem(KEY_LS); } catch {} location.reload(); });
 
   /* ---- 탭 ---- */
   function showTab(k) {
@@ -36,12 +47,12 @@
   async function loadList() {
     const r = await SBStore.listChildren(); children = r.children;
     $('#online').textContent = r.online ? '● 서버 연결됨' : '○ 서버 연결 안 됨(로컬)';
-    $('#netnotice').innerHTML = r.online ? '' : `<div class="notice" style="margin-bottom:12px">⚠️ Supabase에 연결되지 않아 이 브라우저에 저장된 목록만 보여요. 링크는 설정이 동봉돼 있어 부모님 폰에서는 정상 작동하지만, 결과는 서버가 복구된 뒤 수집돼요.${r.error ? ` <span class="muted">(${r.error})</span>` : ''}</div>`;
+    $('#netnotice').innerHTML = r.online ? '' : `<div class="notice" style="margin-bottom:12px">⚠️ Supabase에 연결되지 않아 이 브라우저에 저장된 목록만 보여요. 링크는 설정이 동봉돼 있어 부모님 폰에서는 정상 작동하지만, 결과는 서버가 복구된 뒤 수집돼요.${r.error ? ` <span class="muted">(${esc(r.error)})</span>` : ''}</div>`;
     $('#children').innerHTML = children.length ? children.map(c => `
-      <div class="item" data-code="${c.code}">
+      <div class="item" data-code="${esc(c.code)}">
         <span style="font-size:22px">🧒</span>
-        <div class="grow"><div class="title">${c.nick || '(별칭 없음)'} <span class="muted">· ${c.code}</span></div>
-        <div class="meta">${c.pairs.length}쌍 · ${c.n}문항 · ${[...new Set(c.pairs.map(id => pairById[id]?.group))].map(g => groupLabel[g]?.split(' ')[0]).join(', ')}</div></div>
+        <div class="grow"><div class="title">${esc(c.nick || '(별칭 없음)')} <span class="muted">· ${esc(c.code)}</span></div>
+        <div class="meta">${num((c.pairs || []).length)}쌍 · ${num(c.n)}문항 · ${esc([...new Set((c.pairs || []).map(id => pairById[id]?.group))].map(g => groupLabel[g]?.split(' ')[0]).join(', '))}</div></div>
         <span class="muted">›</span>
       </div>`).join('') : '<p class="muted">아직 등록한 아동이 없어요. ‘＋ 새 아동’에서 만들어 주세요.</p>';
     $$('#children .item').forEach(el => el.onclick = () => openDetail(el.dataset.code));
@@ -85,7 +96,7 @@
     showTab('detail');
     $('#d-title').textContent = `${current.nick} · ${current.code}`;
     $('#d-meta').textContent = `${current.n}문항/세트 · ${+current.choices === 3 ? '3택1' : '2택1'} · 재시도 ${current.retry ? '켬' : '끔'} · 글자 ${current.showText === false ? '숨김' : '표시'} · 만든 날 ${new Date(current.created).toLocaleDateString('ko-KR')}`;
-    $('#d-targets').innerHTML = current.pairs.map(id => `<span class="chip wash">${SB_PAIR_LABEL(pairById[id])}</span>`).join('');
+    $('#d-targets').innerHTML = current.pairs.map(id => `<span class="chip wash">${lbl(id)}</span>`).join('');
     const link = SBStore.childLink(current); $('#d-link').value = link;
     $('#qr').innerHTML = ''; if (window.qrcode) { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 3, margin: 3, scalable: true }); $('#qr svg').style.width = '200px'; } catch (e) { $('#qr').innerHTML = '<p class="muted">QR을 만들 수 없어요(링크가 너무 길어요)</p>'; } }
     $('#copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('링크를 복사했어요'));
@@ -102,15 +113,15 @@
     $('#d-count').textContent = `${rs.length}회${r.online ? '' : ' (로컬)'}`;
     if (!rs.length) { $('#d-trend').innerHTML = '<p class="muted" style="margin:auto">아직 기록이 없어요</p>'; $('#d-pairs').innerHTML = ''; $('#d-sessions').innerHTML = '<p class="muted">부모님이 연습을 마치면 여기에 쌓여요.</p>'; return; }
     const asc = [...rs].reverse().slice(-20);
-    $('#d-trend').innerHTML = asc.map(s => `<b class="${s.pct < 60 ? 'low' : ''}" style="height:${Math.max(6, s.pct)}%" title="${fmtDate(s.at)} ${s.pct}%"></b>`).join('');
-    const agg = {}; rs.forEach(s => Object.entries(s.byPair || {}).forEach(([id, b]) => { const a = agg[id] || (agg[id] = { n: 0, first: 0 }); a.n += b.n; a.first += b.first; }));
+    $('#d-trend').innerHTML = asc.map(s => `<b class="${num(s.pct) < 60 ? 'low' : ''}" style="height:${Math.max(6, Math.min(100, num(s.pct)))}%" title="${esc(fmtDate(s.at))} ${num(s.pct)}%"></b>`).join('');
+    const agg = {}; rs.forEach(s => Object.entries(s.byPair || {}).forEach(([id, b]) => { const a = agg[id] || (agg[id] = { n: 0, first: 0 }); a.n += num(b.n); a.first += num(b.first); }));
     $('#d-pairs').innerHTML = '<tr><th>대립쌍</th><th>맞힘</th><th>정확도</th></tr>' + Object.entries(agg).sort((a, b) => (a[1].first / a[1].n) - (b[1].first / b[1].n)).map(([id, a]) => {
-      const p = pairById[id] || { a: id, b: '' }, pct = Math.round(a.first / a.n * 100);
-      return `<tr><td>${SB_PAIR_LABEL(p)} <span class="muted">${groupLabel[p.group]?.split(' ')[0] || ''}</span></td><td class="num">${a.first}/${a.n}</td><td style="width:40%"><div class="row" style="gap:6px"><div class="bar ${pct < 60 ? 'low' : ''}" style="flex:1"><b style="width:${pct}%"></b></div><span class="num" style="min-width:38px;text-align:right">${pct}%</span></div></td></tr>`;
+      const p = pairById[id] || {}, pct = Math.round(a.first / a.n * 100) || 0;
+      return `<tr><td>${lbl(id)} <span class="muted">${esc(groupLabel[p.group]?.split(' ')[0] || '')}</span></td><td class="num">${a.first}/${a.n}</td><td style="width:40%"><div class="row" style="gap:6px"><div class="bar ${pct < 60 ? 'low' : ''}" style="flex:1"><b style="width:${pct}%"></b></div><span class="num" style="min-width:38px;text-align:right">${pct}%</span></div></td></tr>`;
     }).join('');
     $('#d-sessions').innerHTML = rs.map(s => {
-      const worst = Object.entries(s.byPair || {}).filter(([, b]) => b.first < b.n).map(([id, b]) => `${SB_PAIR_LABEL(pairById[id])} ${b.first}/${b.n}`).join(', ');
-      return `<div class="session"><span class="muted">${fmtDate(s.at)}${s.choices === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : ''}</span><span>${s.first}/${s.n}${s.second ? ` <span class="muted">(+${s.second} 재시도)</span>` : ''}${worst ? `<br><span class="muted" style="font-size:13px">틀린 쌍: ${worst}</span>` : ''}</span><span class="pct">${s.pct}%</span></div>`;
+      const worst = Object.entries(s.byPair || {}).filter(([, b]) => b.first < b.n).map(([id, b]) => `${lbl(id)} ${num(b.first)}/${num(b.n)}`).join(', ');
+      return `<div class="session"><span class="muted">${esc(fmtDate(s.at))}${num(s.choices) === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : ''}</span><span>${num(s.first)}/${num(s.n)}${num(s.second) ? ` <span class="muted">(+${num(s.second)} 재시도)</span>` : ''}${worst ? `<br><span class="muted" style="font-size:13px">틀린 쌍: ${worst}</span>` : ''}</span><span class="pct">${num(s.pct)}%</span></div>`;
     }).join('');
   }
 

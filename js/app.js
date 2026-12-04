@@ -261,6 +261,7 @@
     const box = $('#trend-end'); box.innerHTML = '';
     let prev = SBStore.localHistory(config.code).filter(h => h.at !== s.at);
     if (!config.demo) { try { const r = await SBStore.listResults(config.code); if (r.online) prev = r.results.filter(h => h.at !== s.at); } catch {} }
+    prev = prev.filter(h => h && Number.isFinite(+h.pct) && !isNaN(Date.parse(h.at))).map(h => ({ at: h.at, pct: Math.max(0, Math.min(100, Math.round(+h.pct))) }));
     const hist = [...prev].sort((a, b) => a.at < b.at ? -1 : 1).slice(-9).concat([s]);
     if (hist.length < 2) return;
     const last = hist[hist.length - 2]; const diff = s.pct - last.pct;
@@ -278,7 +279,7 @@
     $('#targets').innerHTML = labels.map(l => `<span class="chip wash">${l}</span>`).join(' ');
     $('#setinfo').textContent = `한 번에 ${config.n}문항 · 대립쌍 ${config.pairs.length}개`;
     const hist = SBStore.localHistory(config.code);
-    $('#history').innerHTML = hist.length ? `<p class="muted">최근 기록: ${hist.slice(0, 5).map(h => `${new Date(h.at).getMonth() + 1}/${new Date(h.at).getDate()} ${h.pct}%`).join(' · ')}</p>` : '';
+    $('#history').innerHTML = hist.length ? `<p class="muted">최근 기록: ${hist.slice(0, 5).map(h => `${new Date(h.at).getMonth() + 1}/${new Date(h.at).getDate()} ${Math.round(+h.pct) || 0}%`).join(' · ')}</p>` : '';
     if (config.demo) $('#demo').classList.remove('hidden');
   }
 

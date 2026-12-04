@@ -25,38 +25,48 @@ window.SBStore = (function () {
     } finally { clearTimeout(t); }
   }
 
+  /* 서버 함수(RPC) — 표에는 직접 접근하지 않는다(2026-12 보호 조치).
+   * 부모 화면: 자기 코드의 설정 읽기·결과 보내기·자기 결과 읽기만 가능.
+   * 선생님 화면: 선생님 열쇠가 있어야 목록·저장·삭제 가능. */
+  let teacherKey = '';
+  function setTeacherKey(k) { teacherKey = k || ''; }
+  const rpc = (fn, args, opt = {}) => rest('rpc/' + fn, { method: 'POST', body: args, ...opt });
+
   /* ---- 아동 설정 ---- */
   async function saveChild(config) {
     const all = lsGet(LS.children, {}); all[config.code] = config; lsSet(LS.children, all);
     if (!enabled) return { online: false };
-    try {
-      await rest(cfg.childTable + '?on_conflict=code', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: { code: config.code, data: config, updated_at: new Date().toISOString() } });
-      return { online: true };
-    } catch (e) { return { online: false, error: String(e.message || e) }; }
+    try { await rpc('sb_t_save', { p_key: teacherKey, p_code: config.code, p_data: config }); return { online: true }; }
+    catch (e) { return { online: false, error: String(e.message || e) }; }
   }
   async function getChild(code) {
     if (enabled) {
       try {
-        const rows = await rest(cfg.childTable + '?code=eq.' + encodeURIComponent(code) + '&select=data');
-        if (rows && rows[0]) { const all = lsGet(LS.children, {}); all[code] = rows[0].data; lsSet(LS.children, all); return rows[0].data; }
+        const data = await rpc('sb_get_child', { p_code: code });
+        if (data && data.code) { const all = lsGet(LS.children, {}); all[code] = data; lsSet(LS.children, all); return data; }
       } catch {}
     }
     return lsGet(LS.children, {})[code] || null;
   }
   async function listChildren() {
     const local = lsGet(LS.children, {});
+    const sorted = () => Object.values(local).sort((a, b) => (b.created || 0) - (a.created || 0));
     if (enabled) {
       try {
-        const rows = await rest(cfg.childTable + '?select=data,updated_at&order=updated_at.desc');
-        rows.forEach(r => { local[r.data.code] = r.data; }); lsSet(LS.children, local);
-        return { online: true, children: Object.values(local).sort((a, b) => (b.created || 0) - (a.created || 0)) };
-      } catch (e) { return { online: false, error: String(e.message || e), children: Object.values(local).sort((a, b) => (b.created || 0) - (a.created || 0)) }; }
+        const rows = await rpc('sb_t_list', { p_key: teacherKey });
+        (rows || []).forEach(d => { if (d && d.code) local[d.code] = d; }); lsSet(LS.children, local);
+        return { online: true, children: sorted() };
+      } catch (e) { return { online: false, error: String(e.message || e), children: sorted() }; }
     }
-    return { online: false, children: Object.values(local) };
+    return { online: false, children: sorted() };
   }
   async function deleteChild(code) {
     const all = lsGet(LS.children, {}); delete all[code]; lsSet(LS.children, all);
-    if (enabled) { try { await rest(cfg.childTable + '?code=eq.' + encodeURIComponent(code), { method: 'DELETE', prefer: 'return=minimal' }); } catch {} }
+    if (enabled) { try { await rpc('sb_t_delete', { p_key: teacherKey, p_code: code }); } catch {} }
+  }
+  async function checkTeacherKey(k) {   // 열쇠가 맞으면 true, 틀리면 false, 서버 연결 실패면 null
+    try { await rpc('sb_t_list', { p_key: k }, { timeout: 8000 }); return true; }
+    catch (e) { return /http-(401|403)|42501|not allowed/i.test(String(e.message || e)) ? false : null; }
   }
 
   /* ---- 결과 ---- */
@@ -72,7 +82,7 @@ window.SBStore = (function () {
     let sent = 0;
     for (const r of [...out]) {
       try {
-        await rest(cfg.resultTable, { method: 'POST', prefer: 'return=minimal', body: { code: r.code, at: r.at, data: r } });
+        await rpc('sb_add_result', { p_code: r.code, p_at: r.at, p_data: r });
         out.splice(out.indexOf(r), 1); sent++; lsSet(LS.outbox, out);
       } catch (e) { return { sent, pending: out.length, online: false, error: String(e.message || e) }; }
     }
@@ -82,15 +92,15 @@ window.SBStore = (function () {
   async function listResults(code) {
     if (enabled) {
       try {
-        const rows = await rest(cfg.resultTable + '?code=eq.' + encodeURIComponent(code) + '&select=data,at&order=at.desc&limit=200');
-        return { online: true, results: rows.map(r => r.data) };
+        const rows = await rpc('sb_child_results', { p_code: code });
+        return { online: true, results: (rows || []).map(r => r.data) };
       } catch (e) { return { online: false, error: String(e.message || e), results: localHistory(code) }; }
     }
     return { online: false, results: localHistory(code) };
   }
   async function ping() {
     if (!enabled) return { ok: false, reason: 'disabled' };
-    try { await rest(cfg.childTable + '?select=code&limit=1', { timeout: 5000 }); return { ok: true }; }
+    try { await rpc('sb_get_child', { p_code: '------' }, { timeout: 5000 }); return { ok: true }; }
     catch (e) { return { ok: false, reason: String(e.message || e) }; }
   }
 
@@ -106,5 +116,5 @@ window.SBStore = (function () {
     return base + 'index.html?c=' + config.code + '#' + encodeConfig(config);
   }
 
-  return { enabled, saveChild, getChild, listChildren, deleteChild, saveResult, flushOutbox, listResults, localHistory, ping, encodeConfig, decodeConfig, childLink };
+  return { enabled, setTeacherKey, checkTeacherKey, saveChild, getChild, listChildren, deleteChild, saveResult, flushOutbox, listResults, localHistory, ping, encodeConfig, decodeConfig, childLink };
 })();

@@ -26,13 +26,14 @@
 bash run.sh   # http://localhost:8090
 ```
 
-## 선생님 PIN
+## 선생님 열쇠
 
-PIN은 `rebuild/PIN.txt`(git 제외)에 있음. 바꾸려면 `./rebuild/pin.sh 새PIN` 출력값을 `js/config.js`의 `TEACHER_PIN_HASH`에 넣는다.
+선생님 화면은 '선생님 열쇠'로 열린다. 서버 함수가 열쇠를 확인하며, 열쇠는 `private/teacher-key.txt`(git 제외)에 있다. 바꾸려면 새 열쇠의 SHA-256 값을 `soribloom_secret` 표에 넣는다.
 
 ## Supabase
 
-1. 대시보드 SQL Editor에서 `supabase/schema.sql` 실행(최초 1회)
+1. 대시보드 SQL Editor에서 `supabase/schema.sql` 실행(최초 1회) → 이어서 `supabase/security.sql`(해시 자리를 채운 것) 실행. 표는 공개 접근이 막혀 있고 앱은 서버 함수로만 읽고 쓴다
+   아동 실명·플랜 등 개인정보는 `private/`(git 제외)에만 둔다
 2. 프로젝트가 일시중지(무료 플랜 7일 비활성)면 대시보드에서 Restore
 3. 서버가 꺼져 있어도: 링크는 작동, 결과는 부모 폰 아웃박스에 쌓였다가 다음 접속 때 자동 전송
 
