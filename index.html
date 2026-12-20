@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <main class="practice">
@@ -33,7 +33,7 @@
     <div id="demo" class="notice hidden">체험 모드로 열렸어요(받침 유무 전체). 선생님이 보낸 링크로 열면 아이 맞춤 목표로 연습해요.</div>
     <div class="card" style="margin-top:14px">
       <h3>부모님께</h3>
-      <p class="muted" style="margin:0">① 조용한 곳에서 소리를 켜 주세요. ② 아이가 소리를 듣고 그림을 누르게 해 주세요. ③ 틀려도 괜찮아요. 두 단어를 다시 들려주고 한 번 더 기회를 줘요. ④ 끝나면 결과가 선생님께 자동으로 전달돼요.</p>
+      <p class="muted" style="margin:0">① 조용한 곳에서 소리를 켜 주세요. ② 아이가 소리를 듣고 그림을 누르게 해 주세요. ③ 틀려도 괜찮아요. 두 단어를 다시 들려주고 한 번 더 기회를 줘요. 설명이 필요하면 화면을 길게 눌러 잠깐 멈출 수 있어요. ④ 끝나면 결과가 선생님께 자동으로 전달돼요.</p>
     </div>
   </section>
 
@@ -54,6 +54,7 @@
     </div>
     <div class="choices" id="choices"></div>
     <div class="hint" id="hint"></div>
+    <p class="muted holdtip">화면을 길게 누르면 잠깐 멈춰요(설명할 때)</p>
   </section>
 
   <!-- 결과 -->
@@ -78,10 +79,15 @@
   </section>
 
 </main>
+<div id="pausebar" class="pausebar hidden" role="dialog" aria-label="잠깐 멈춤">
+  <div class="pb-title">⏸ 잠깐 멈춤</div>
+  <div class="pb-sub">그림을 누르면 그 낱말을 다시 들려줘요</div>
+  <button class="btn big" id="btn-resume">▶ 계속하기</button>
+</div>
 <div class="toast" id="toast"></div>
-<script src="js/config.js?v=11"></script>
-<script src="js/words.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/config.js?v=12"></script>
+<script src="js/words.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

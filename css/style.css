@@ -193,3 +193,13 @@ table.pairs td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .choice.cnt .dots { display: flex; gap: 6px; justify-content: center; min-height: 26px; }
 .choice.cnt .dots i { width: 22px; height: 22px; border-radius: 50%; background: var(--green); }
 .choice.cnt .cnum { font-size: 22px; font-weight: 800; color: var(--ink-deep); }
+
+/* 잠깐 멈춤(길게 누르기) */
+#s-play { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#s-play.paused .choices { outline: 4px dashed var(--warn-ink); outline-offset: 6px; border-radius: var(--r-lg); }
+.holdtip { text-align: center; font-size: 13px; margin-top: 14px; }
+.pausebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(92vw, 420px); background: var(--house); color: var(--paper);
+  border-radius: var(--r-lg); padding: 14px 16px 16px; text-align: center; box-shadow: 0 8px 24px rgba(23, 63, 43, .35); z-index: 20; }
+.pausebar .pb-title { font-size: 22px; font-weight: 800; }
+.pausebar .pb-sub { color: var(--mint); font-size: 14px; margin: 2px 0 10px; }
+.pausebar .btn { background: var(--sprout); color: var(--house); width: 100%; }

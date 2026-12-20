@@ -33,7 +33,10 @@
       setTimeout(fin, 4000);
     });
   }
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // 선생님이 화면을 길게 누르면 '잠깐 멈춤' — 멈춘 동안에는 다음 단계로 넘어가지 않는다(설명할 시간). 단계 사이의 wait 에서 기다린다.
+  let paused = false;
+  const holdWhilePaused = async () => { while (paused) await new Promise(r => setTimeout(r, 120)); };
+  const wait = ms => new Promise(r => setTimeout(r, ms)).then(holdWhilePaused);
   function unlockAudio() { Object.values(PH).forEach(p => audio(p.file)); }
 
   /* ---------- 문항 구성 ---------- */
@@ -121,10 +124,16 @@
   }
   // 고른 그림이 같은 대립 세트 안의 단어면 '소리 혼동', 3택1에서 다른 세트 그림이면 '다른 그림'
   const pickType = (it, w) => { const p = pairById[it.pair]; return it.count ? 'count' : [p.a, p.b, p.c].includes(w) ? 'contrast' : 'other'; };
+  let suppressClick = false, pausedAt = 0;
+  function setPaused(v) {
+    if (v && !paused) pausedAt = Date.now(); else if (!v && paused && t0) t0 += Date.now() - pausedAt;   // 멈춘 시간은 반응 시간에서 뺀다
+    paused = v; $('#pausebar').classList.toggle('hidden', !v); $('#s-play').classList.toggle('paused', v);
+    if (navigator.vibrate && v) try { navigator.vibrate(30); } catch {}
+  }
   let sid = '', startedAt = '', finished = false, sentPartialN = 0;
   const stageKey = () => [...config.pairs].sort().join(',') + '|' + (+config.choices === 3 ? 3 : 2) + '|' + (config.showText === false ? 'h' : 't');
   async function startSet() {
-    unlockAudio(); items = buildItems(); idx = 0; log = []; countIntro = false; sid = Math.random().toString(36).slice(2, 10); startedAt = new Date().toISOString(); finished = false; sentPartialN = 0;
+    setPaused(false); unlockAudio(); items = buildItems(); idx = 0; log = []; countIntro = false; sid = Math.random().toString(36).slice(2, 10); startedAt = new Date().toISOString(); finished = false; sentPartialN = 0;
     show('play'); renderProgress();
     await play(PH.intro.file); await wait(200);
     trial();
@@ -178,7 +187,14 @@
     await play(W[it.count ? it.word : it.target].img); sp.classList.remove('playing');
   }
   let attempt = 0;
+  function sayCard(btn) {   // 멈춤 중: 누른 그림의 낱말(음절 세기는 끊어 읽기)을 들려준다
+    const it = items[idx], w = btn.dataset.w;
+    btn.classList.add('listen'); setTimeout(() => btn.classList.remove('listen'), 700);
+    if (it && it.count) play(SB_SEG(it.word)); else if (W[w]) play(W[w].img);
+  }
   async function answer(btn) {
+    if (suppressClick) { suppressClick = false; return; }
+    if (paused) { sayCard(btn); return; }
     if (busy) return; busy = true;
     const it = items[idx], w = btn.dataset.w, ok = w === it.target, rt = Date.now() - t0;
     const cards = [...document.querySelectorAll('.choice')]; cards.forEach(c => c.classList.add('locked'));
@@ -245,7 +261,7 @@
     return { code: config.code, nick: config.nick || '', at: startedAt || new Date().toISOString(), sid, stage: stageKey(), partial: !finished, planned: items.length, n: done.length, choices: +config.choices === 3 ? 3 : 2, first, second, pct: Math.round(first / Math.max(1, log.filter(Boolean).length) * 100), items: log.filter(Boolean), byPair, ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') };
   }
   async function finish() {
-    finished = true;
+    finished = true; setPaused(false);
     const s = summarize(); show('end');
     $('#score').textContent = `${s.first} / ${s.n}`;
     const stars = s.pct >= 90 ? 3 : s.pct >= 70 ? 2 : 1; $('#stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -304,6 +320,14 @@
     $('#btn-again').onclick = startSet;
     $('#btn-home').onclick = () => { renderStart(); show('start'); };
     SBStore.flushOutbox();
+    // 길게 누르기(0.6초) → 잠깐 멈춤. 다시 짧게 누르면 그림 소리, '계속하기'로 이어 가기.
+    const play$ = $('#s-play'); let pressT = null;
+    const startPress = e => { if (paused || play$.classList.contains('hidden')) return; clearTimeout(pressT); pressT = setTimeout(() => { suppressClick = true; setPaused(true); }, 600); };
+    const endPress = () => clearTimeout(pressT);
+    play$.addEventListener('pointerdown', startPress);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => play$.addEventListener(ev, endPress));
+    play$.addEventListener('contextmenu', e => e.preventDefault());
+    $('#btn-resume').onclick = () => setPaused(false);
     // 연습 도중 화면을 떠나면(앱 전환·닫기) 지금까지 푼 것을 '중간 저장'으로 남긴다(5문항 이상). 끝까지 하면 완료 기록이 같은 세션 번호로 대신한다.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'hidden' || finished || !sid || config.demo) return;
