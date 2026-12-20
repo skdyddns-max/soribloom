@@ -16,10 +16,10 @@
     if (!config && code) config = await SBStore.getChild(code);
     if (!config) config = { code: code || 'demo', nick: '', pairs: PAIRS.filter(p => p.kind === 'jong').map(p => p.id), ...SB_DEFAULTS, demo: true };
     config = { ...SB_DEFAULTS, ...config };
-    config.pairs = (config.pairs || []).filter(id => pairById[id]);
-    if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong').map(p => p.id);
+    config.pairs = (config.pairs || []).filter(id => pairById[id] && !pairById[id].retired);
+    if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong' && !p.retired && !['lc', 'cc'].includes(p.group)).map(p => p.id);
     // 서버에 최신 설정이 있으면 갱신(선생님이 목표를 바꾼 경우)
-    if (code && !config.demo) SBStore.getChild(code).then(c => { if (c && c.updated && c.updated > (config.updated || 0)) { config = { ...SB_DEFAULTS, ...c }; } });
+    if (code && !config.demo) SBStore.getChild(code).then(c => { if (c && c.updated && c.updated > (config.updated || 0)) { config = { ...SB_DEFAULTS, ...c, pairs: (c.pairs || []).filter(id => pairById[id] && !pairById[id].retired) }; if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong' && !p.retired && !['lc', 'cc'].includes(p.group)).map(p => p.id); } });
   }
 
   /* ---------- 오디오 ---------- */
@@ -39,15 +39,21 @@
   /* ---------- 문항 구성 ---------- */
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function buildItems() {
-    // 쌍을 한 바퀴씩 고르게 돈다(바퀴마다 순서 섞기, 같은 쌍 연속 금지). 쌍 안에서는 두 단어를 번갈아 목표로 삼아 균형을 맞춘다.
+    // 쌍을 한 바퀴씩 고르게 돈다(바퀴마다 순서 섞기, 같은 쌍 연속 금지).
+    // 쌍 안의 목표 단어는 개수를 고르게 맞춘 뒤 순서를 섞는다(번갈아 나오면 아이가 순서를 외울 수 있어서, 2026-12).
     const n = +config.n || 10; const ids = shuffle([...config.pairs]);
-    const left = {}, side = {}; ids.forEach((id, i) => { left[id] = Math.floor(n / ids.length) + (i < n % ids.length ? 1 : 0); side[id] = Math.floor(Math.random() * 3); });
+    const left = {}, bag = {};
+    ids.forEach((id, i) => {
+      const k = Math.floor(n / ids.length) + (i < n % ids.length ? 1 : 0); left[id] = k;
+      const p = pairById[id], opts = p.c ? [p.a, p.b, p.c] : [p.a, p.b], start = Math.floor(Math.random() * opts.length);
+      bag[id] = shuffle(Array.from({ length: k }, (_, j) => opts[(start + j) % opts.length]));
+    });
     const items = [];
     while (items.length < n) {
       const round = shuffle(ids.filter(id => left[id] > 0)); if (!round.length) break;
       if (items.length && round.length > 1 && round[0] === items[items.length - 1].pair) [round[0], round[1]] = [round[1], round[0]];
       for (const id of round) {
-        const p = pairById[id]; const opts = p.c ? [p.a, p.b, p.c] : [p.a, p.b]; const target = opts[side[id] % opts.length]; side[id]++; left[id]--;
+        const p = pairById[id]; const target = bag[id].pop(); left[id]--;
         const it = p.count ? { pair: id, word: p.a, target: String([...p.a].length), count: true }
           : { pair: id, target, other: target === p.a ? p.b : p.a, left: Math.random() < .5 ? p.a : p.b };
         if (items.length && items[items.length - 1].pair === id) {   // 마지막 바퀴에 한 쌍만 남은 경우: 앞쪽 빈자리에 끼워 넣기
@@ -113,8 +119,12 @@
       return `<i class="${cls.trim()}"></i>`;
     }).join('');
   }
+  // 고른 그림이 같은 대립 세트 안의 단어면 '소리 혼동', 3택1에서 다른 세트 그림이면 '다른 그림'
+  const pickType = (it, w) => { const p = pairById[it.pair]; return it.count ? 'count' : [p.a, p.b, p.c].includes(w) ? 'contrast' : 'other'; };
+  let sid = '', startedAt = '', finished = false, sentPartialN = 0;
+  const stageKey = () => [...config.pairs].sort().join(',') + '|' + (+config.choices === 3 ? 3 : 2) + '|' + (config.showText === false ? 'h' : 't');
   async function startSet() {
-    unlockAudio(); items = buildItems(); idx = 0; log = []; countIntro = false;
+    unlockAudio(); items = buildItems(); idx = 0; log = []; countIntro = false; sid = Math.random().toString(36).slice(2, 10); startedAt = new Date().toISOString(); finished = false; sentPartialN = 0;
     show('play'); renderProgress();
     await play(PH.intro.file); await wait(200);
     trial();
@@ -182,7 +192,7 @@
     }
     btn.classList.add('wrong');
     if (attempt === 0 && config.retry) {
-      attempt = 1; log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w };
+      attempt = 1; log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w) };
       $('#hint').textContent = '다시 한번 들어 볼까요?'; $('#hint').className = 'hint bad';
       await play(PH.retry.file); await wait(200);
       btn.classList.remove('wrong');
@@ -200,7 +210,7 @@
       cards.forEach(c => c.classList.remove('locked')); busy = false; t0 = Date.now(); return;
     }
     // 두 번째 오답(또는 재시도 꺼짐): 정답 보여주기
-    if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w };
+    if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w) };
     else log[idx].second = false;
     const good = cards.find(c => c.dataset.w === it.target); good.classList.add('correct'); btn.classList.add('dim');
     $('#hint').textContent = it.count ? `정답은 ${it.target}번이에요` : `정답은 '${it.target}'이에요`; $('#hint').className = 'hint';
@@ -229,11 +239,13 @@
   /* ---------- 결과 ---------- */
   function summarize() {
     const byPair = {};
-    log.forEach(r => { const b = byPair[r.pair] || (byPair[r.pair] = { n: 0, first: 0, second: 0 }); b.n++; if (r.first) b.first++; else if (r.second) b.second++; });
-    const first = log.filter(r => r.first).length, second = log.filter(r => !r.first && r.second).length;
-    return { code: config.code, nick: config.nick || '', at: new Date().toISOString(), n: log.length, choices: +config.choices === 3 ? 3 : 2, first, second, pct: Math.round(first / log.length * 100), items: log, byPair, ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') };
+    log.filter(Boolean).forEach(r => { const b = byPair[r.pair] || (byPair[r.pair] = { n: 0, first: 0, second: 0 }); b.n++; if (r.first) b.first++; else if (r.second) b.second++; });
+    const first = log.filter(r => r && r.first).length, second = log.filter(r => r && !r.first && r.second).length;
+    const done = log.filter(Boolean);
+    return { code: config.code, nick: config.nick || '', at: startedAt || new Date().toISOString(), sid, stage: stageKey(), partial: !finished, planned: items.length, n: done.length, choices: +config.choices === 3 ? 3 : 2, first, second, pct: Math.round(first / Math.max(1, log.filter(Boolean).length) * 100), items: log.filter(Boolean), byPair, ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') };
   }
   async function finish() {
+    finished = true;
     const s = summarize(); show('end');
     $('#score').textContent = `${s.first} / ${s.n}`;
     const stars = s.pct >= 90 ? 3 : s.pct >= 70 ? 2 : 1; $('#stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -261,7 +273,8 @@
     const box = $('#trend-end'); box.innerHTML = '';
     let prev = SBStore.localHistory(config.code).filter(h => h.at !== s.at);
     if (!config.demo) { try { const r = await SBStore.listResults(config.code); if (r.online) prev = r.results.filter(h => h.at !== s.at); } catch {} }
-    prev = prev.filter(h => h && Number.isFinite(+h.pct) && !isNaN(Date.parse(h.at))).map(h => ({ at: h.at, pct: Math.max(0, Math.min(100, Math.round(+h.pct))) }));
+    prev = SB_SESSIONS(prev).filter(h => h.kind !== 'open' && !h.partial && SB_STAGE(h) === s.stage && h.sid !== s.sid)
+      .filter(h => Number.isFinite(+h.pct) && !isNaN(Date.parse(h.at))).map(h => ({ at: h.at, pct: Math.max(0, Math.min(100, Math.round(+h.pct))) }));
     const hist = [...prev].sort((a, b) => a.at < b.at ? -1 : 1).slice(-9).concat([s]);
     if (hist.length < 2) return;
     const last = hist[hist.length - 2]; const diff = s.pct - last.pct;
@@ -291,6 +304,18 @@
     $('#btn-again').onclick = startSet;
     $('#btn-home').onclick = () => { renderStart(); show('start'); };
     SBStore.flushOutbox();
+    // 연습 도중 화면을 떠나면(앱 전환·닫기) 지금까지 푼 것을 '중간 저장'으로 남긴다(5문항 이상). 끝까지 하면 완료 기록이 같은 세션 번호로 대신한다.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden' || finished || !sid || config.demo) return;
+      const done = log.filter(Boolean).length; if (done < 5 || done === sentPartialN) return;
+      sentPartialN = done; SBStore.saveResult(summarize(), { keepalive: true });
+    });
+    // 링크를 연 날 기록(하루 한 번) — 선생님이 '열어 봤는지'를 알 수 있게
+    if (!config.demo && config.code) {
+      const k = 'sb.opened.' + config.code, today = new Date().toISOString().slice(0, 10);
+      let last = ''; try { last = localStorage.getItem(k) || ''; } catch {}
+      if (last !== today) { try { localStorage.setItem(k, today); } catch {} SBStore.saveResult({ code: config.code, nick: config.nick || '', at: new Date().toISOString(), kind: 'open', ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') }, { quiet: true }); }
+    }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 })();

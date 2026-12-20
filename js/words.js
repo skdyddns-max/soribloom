@@ -16,17 +16,17 @@ window.SB_GROUPS = {
     { id: 't',  label: 'ㄷ 계열 받침(ㅅ·ㅌ)', desc: '오/옷 · 비/빗 · 소/솥 · 파/팥' },
     { id: 'l',  label: 'ㄹ 받침', desc: '소/솔 · 무/물 · 파/팔 · 구/굴 · 사/살 · 이/일 · 벼/별 · 나무/나물' },
     { id: 'm',  label: 'ㅁ 받침', desc: '배/뱀 · 소/솜 · 사/삼' },
-    { id: 'p',  label: 'ㅂ 받침', desc: '배/밥 · 이/입 · 사/삽' },
+    { id: 'p',  label: 'ㅂ 받침', desc: '이/입 · 사/삽' },
     { id: 'ng', label: 'ㅇ 받침', desc: '코/콩 · 사/상 · 벼/병' },
     { id: 'jong2', label: '받침 유무 2음절', desc: '바지/반지 · 아기/악기 · 고기/공기 · 바다/바닥 · 나무/나물' },
     { id: 'lc', label: 'ㄹ 받침 vs 다른 받침 (종성 간 대립)', desc: '물/문 · 굴/국 · 살/산·삼·삽 · 솔/손·솜·솥 · 팔/팥 · 별/병 · 일/입 · 달/담 · 발/밥 · 돌/돈 · 줄/죽 · 둘/둑 · 탈/탕' },
-    { id: 'cc', label: '받침끼리 대립 (ㄹ 제외)', desc: '산/삼/삽/상 · 손/솜/솥 · 밥/방 · 발/방 · 문/묵 · 밤/밥 · 짐/집' },
+    { id: 'cc', label: '받침끼리 대립 (ㄹ 제외)', desc: '산/삼/삽/상 · 손/솜/솥 · 밥/방 · 문/묵 · 밤/밥 · 짐/집' },
   ],
   cho: [
     { id: 'front', label: '연구개음 전방화 (ㄱ·ㅋ → ㄷ·ㅌ)', desc: '굴/둘 · 감/담 · 콩/통 · 칼/탈' },
     { id: 'stop',  label: '마찰음 파열음화 (ㅅ → ㄷ·ㅌ)', desc: '솔/돌 · 손/돈 · 상/탕' },
     { id: 'jd',    label: 'ㅈ / ㄷ 변별 (파찰음 파열음화)', desc: '줄/둘 · 잠/담 · 잼/댐 · 쥐/뒤 · 조끼/도끼 · 자리/다리 · 장구/당구' },
-    { id: 'jd2',   label: 'ㅈ / ㄷ 심화 (동사·형용사·죽/둑)', desc: '졸려요/돌려요 · 좁아요/돕아요 · 줘요/둬요 · 재요/대요 · 죽/둑' },
+    { id: 'jd2',   label: 'ㅈ / ㄷ 심화 (동사·형용사·죽/둑)', desc: '졸려요/돌려요 · 줘요/둬요 · 재요/대요 · 죽/둑' },
     { id: 'affr',  label: 'ㅈ / ㅊ 대립', desc: '자/차 · 종/총' },
     { id: 'jjc1',  label: 'ㅈ·ㅉ·ㅊ 1음절 (평음·경음·격음)', desc: '짐/찜/침 · 자/차 · 종/총 · 집/칩' },
     { id: 'jjc2',  label: 'ㅈ·ㅉ·ㅊ 2음절', desc: '자요/짜요/차요 · 줘요/춰요 · 쪄요/쳐요' },
@@ -209,7 +209,7 @@ window.SB_PAIRS = [
   { id: 'son-sot',  kind: 'jong', group: 'cc', a: '손', b: '솥' },
   { id: 'som-sot',  kind: 'jong', group: 'cc', a: '솜', b: '솥' },
   { id: 'bap-bang', kind: 'jong', group: 'cc', a: '밥', b: '방' },
-  { id: 'bal-bang', kind: 'jong', group: 'cc', a: '발', b: '방' },
+  { id: 'bal-bang', kind: 'jong', group: 'lc', a: '발', b: '방' },
   { id: 'mun-muk',  kind: 'jong', group: 'cc', a: '문', b: '묵' },
   { id: 'bam-bap',  kind: 'jong', group: 'cc', a: '밤', b: '밥' },
   { id: 'jim-jip',  kind: 'jong', group: 'cc', a: '짐', b: '집' },
@@ -238,7 +238,7 @@ window.SB_PAIRS = [
   { id: 'bae-baem',kind: 'jong', group: 'm',  a: '배', b: '뱀' },
   { id: 'so-som',  kind: 'jong', group: 'm',  a: '소', b: '솜' },
   { id: 'sa-sam',  kind: 'jong', group: 'm',  a: '사', b: '삼' },
-  { id: 'bae-bap', kind: 'jong', group: 'p',  a: '배', b: '밥' },
+  { id: 'bae-bap', kind: 'jong', group: 'p',  a: '배', b: '밥', retired: '모음까지 달라 최소대립쌍이 아님(2026-12)' },
   { id: 'i-ip',    kind: 'jong', group: 'p',  a: '이', b: '입' },
   { id: 'sa-sap',  kind: 'jong', group: 'p',  a: '사', b: '삽' },
   { id: 'ko-kong', kind: 'jong', group: 'ng', a: '코', b: '콩' },
@@ -266,7 +266,7 @@ window.SB_PAIRS = [
   { id: 'janggu-danggu', kind: 'cho', group: 'jd', a: '장구', b: '당구' },
   { id: 'juk-duk',   kind: 'cho', group: 'jd2', a: '죽', b: '둑' },
   { id: 'jollyeoyo-dollyeoyo', kind: 'cho', group: 'jd2', a: '졸려요', b: '돌려요' },
-  { id: 'jobayo-dobayo', kind: 'cho', group: 'jd2', a: '좁아요', b: '돕아요' },
+  { id: 'jobayo-dobayo', kind: 'cho', group: 'jd2', a: '좁아요', b: '돕아요', retired: '돕아요는 없는 말(바른 말: 도와요)(2026-12)' },
   { id: 'jwoyo-dwoyo',   kind: 'cho', group: 'jd2', a: '줘요', b: '둬요' },
   { id: 'jaeyo-daeyo',   kind: 'cho', group: 'jd2', a: '재요', b: '대요' },
   // ㅈ·ㅉ·ㅊ 삼중 대립 (c가 있으면 세 그림 모두 보기)
@@ -325,3 +325,30 @@ window.SB_PAIR_LABEL = function (p) {
 };
 /* 음절 세기용 끊어 읽기 음성 파일 이름 */
 window.SB_SEG = function (w) { return 'seg-' + window.SB_WORDS[w].img; };
+
+/* 결과 정리 도우미(부모 화면·선생님 화면·바탕화면 앱 공용) */
+// 같은 세션 번호(sid)는 하나만(문항이 가장 많은 것) 남기고, 링크 연 기록(kind:'open')은 그대로 둔다
+window.SB_SESSIONS = function (rows) {
+  const best = {}, out = [];
+  (rows || []).forEach(r => {
+    if (!r) return;
+    if (r.kind === 'open' || !r.sid) { out.push(r); return; }
+    const b = best[r.sid]; if (!b || (+r.n || 0) > (+b.n || 0) || (b.partial && !r.partial)) best[r.sid] = r;
+  });
+  return out.concat(Object.values(best)).sort((a, b) => (a.at < b.at ? 1 : -1));
+};
+// 단계 표지: 새 기록은 stage, 옛 기록은 푼 쌍 목록 + 보기 수로 만든다
+window.SB_STAGE = function (r) {
+  if (r.stage) return r.stage;
+  return Object.keys(r.byPair || {}).sort().join(',') + '|' + (r.choices === 3 ? 3 : 2) + '|?';
+};
+// 이 기록이 지금 설정(cfg)과 같은 단계인가: 쌍 목록·보기 수가 같고(옛 기록은 푼 쌍이 지금 쌍 안에 들면), 글자 표시가 같을 때
+window.SB_SAME_STAGE = function (r, cfg) {
+  const cur = [...(cfg.pairs || [])].sort(), ch = +cfg.choices === 3 ? 3 : 2, tx = cfg.showText === false ? 'h' : 't';
+  if (r.stage) { const [ps, c, t] = r.stage.split('|'); return ps === cur.join(',') && +c === ch && (t === tx || t === '?'); }
+  // 옛 기록: 더 이상 내지 않는 쌍은 빼고, 푼 쌍이 모두 지금 쌍 안에 있고 지금 쌍의 80% 이상을 풀었으면 같은 단계로 본다
+  const byId = Object.fromEntries(window.SB_PAIRS.map(p => [p.id, p]));
+  const keys = Object.keys(r.byPair || {}).filter(k => !(byId[k] && byId[k].retired)); if (!keys.length) return false;
+  const need = Math.ceil(0.8 * Math.min(cur.length, +r.n || cur.length));
+  return (r.choices === 3 ? 3 : 2) === ch && keys.every(k => cur.includes(k)) && keys.length >= need;
+};

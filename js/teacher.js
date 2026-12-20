@@ -61,7 +61,7 @@
   /* ---- 새 아동 폼 ---- */
   function renderGroups() {
     const box = (kind) => GROUPS[kind].map(g => {
-      const ps = PAIRS.filter(p => p.group === g.id);
+      const ps = PAIRS.filter(p => p.group === g.id && !p.retired);
       return `<div class="group-box" data-g="${g.id}">
         <label class="chk"><input type="checkbox" class="gchk" data-g="${g.id}"><span><b>${g.label}</b><br><span class="desc">${g.desc}</span></span></label>
         <div class="pairs">${ps.map(p => `<label><input type="checkbox" class="pchk" data-g="${g.id}" value="${p.id}">${SB_PAIR_LABEL(p)}</label>`).join('')}</div>
@@ -109,19 +109,28 @@
   }
   async function renderResults(code) {
     $('#d-sessions').innerHTML = '<p class="muted">불러오는 중…</p>';
-    const r = await SBStore.listResults(code); const rs = r.results;
-    $('#d-count').textContent = `${rs.length}회${r.online ? '' : ' (로컬)'}`;
-    if (!rs.length) { $('#d-trend').innerHTML = '<p class="muted" style="margin:auto">아직 기록이 없어요</p>'; $('#d-pairs').innerHTML = ''; $('#d-sessions').innerHTML = '<p class="muted">부모님이 연습을 마치면 여기에 쌓여요.</p>'; return; }
-    const asc = [...rs].reverse().slice(-20);
-    $('#d-trend').innerHTML = asc.map(s => `<b class="${num(s.pct) < 60 ? 'low' : ''}" style="height:${Math.max(6, Math.min(100, num(s.pct)))}%" title="${esc(fmtDate(s.at))} ${num(s.pct)}%"></b>`).join('');
-    const agg = {}; rs.forEach(s => Object.entries(s.byPair || {}).forEach(([id, b]) => { const a = agg[id] || (agg[id] = { n: 0, first: 0 }); a.n += num(b.n); a.first += num(b.first); }));
-    $('#d-pairs').innerHTML = '<tr><th>대립쌍</th><th>맞힘</th><th>정확도</th></tr>' + Object.entries(agg).sort((a, b) => (a[1].first / a[1].n) - (b[1].first / b[1].n)).map(([id, a]) => {
+    const r = await SBStore.listResults(code);
+    const all = SB_SESSIONS(r.results), opens = all.filter(x => x.kind === 'open'), rs = all.filter(x => x.kind !== 'open');
+    const full = rs.filter(x => !x.partial), parts = rs.filter(x => x.partial);
+    const lastOpen = opens.length ? fmtDate(opens[0].at) : '없음';
+    $('#d-count').textContent = `완료 ${full.length}회 · 중간 저장 ${parts.length}회 · 링크 연 날 ${opens.length}일(최근 ${lastOpen})${r.online ? '' : ' (로컬)'}`;
+    if (!rs.length) { $('#d-trend').innerHTML = '<p class="muted" style="margin:auto">아직 기록이 없어요</p>'; $('#d-pairs').innerHTML = ''; $('#d-sessions').innerHTML = '<p class="muted">부모님이 연습을 하면 여기에 쌓여요.</p>'; return; }
+    const cur = full.filter(x => SB_SAME_STAGE(x, current));
+    const asc = [...cur].reverse().slice(-20);
+    $('#d-trend').innerHTML = asc.length ? asc.map(s => `<b class="${num(s.pct) < 60 ? 'low' : ''}" style="height:${Math.max(6, Math.min(100, num(s.pct)))}%" title="${esc(fmtDate(s.at))} ${num(s.pct)}%"></b>`).join('') : '<p class="muted" style="margin:auto">지금 단계로 끝까지 한 기록이 아직 없어요</p>';
+    const agg = {}; cur.forEach(s => Object.entries(s.byPair || {}).forEach(([id, b]) => { if (pairById[id]?.retired) return; const a = agg[id] || (agg[id] = { n: 0, first: 0 }); a.n += num(b.n); a.first += num(b.first); }));
+    $('#d-pairs').innerHTML = '<tr><th>대립쌍 (지금 단계)</th><th>맞힘</th><th>정확도</th></tr>' + Object.entries(agg).sort((a, b) => (a[1].first / a[1].n) - (b[1].first / b[1].n)).map(([id, a]) => {
       const p = pairById[id] || {}, pct = Math.round(a.first / a.n * 100) || 0;
       return `<tr><td>${lbl(id)} <span class="muted">${esc(groupLabel[p.group]?.split(' ')[0] || '')}</span></td><td class="num">${a.first}/${a.n}</td><td style="width:40%"><div class="row" style="gap:6px"><div class="bar ${pct < 60 ? 'low' : ''}" style="flex:1"><b style="width:${pct}%"></b></div><span class="num" style="min-width:38px;text-align:right">${pct}%</span></div></td></tr>`;
     }).join('');
+    let prevStage = null;
     $('#d-sessions').innerHTML = rs.map(s => {
+      const st = SB_STAGE(s), divider = prevStage !== null && st !== prevStage ? '<div class="muted" style="font-size:12px;margin:6px 0 2px">── 이전 단계 ──</div>' : ''; prevStage = st;
       const worst = Object.entries(s.byPair || {}).filter(([, b]) => b.first < b.n).map(([id, b]) => `${lbl(id)} ${num(b.first)}/${num(b.n)}`).join(', ');
-      return `<div class="session"><span class="muted">${esc(fmtDate(s.at))}${num(s.choices) === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : ''}</span><span>${num(s.first)}/${num(s.n)}${num(s.second) ? ` <span class="muted">(+${num(s.second)} 재시도)</span>` : ''}${worst ? `<br><span class="muted" style="font-size:13px">틀린 쌍: ${worst}</span>` : ''}</span><span class="pct">${num(s.pct)}%</span></div>`;
+      const errs = (s.items || []).filter(i => i && !i.first), other = errs.filter(i => i.errType === 'other').length;
+      const errNote = errs.length && errs.some(i => i.errType) ? `<br><span class="muted" style="font-size:12px">첫 오답 ${errs.length}개 중 비슷한 소리 혼동 ${errs.length - other} · 다른 그림 ${other}</span>` : '';
+      const chips = (num(s.choices) === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : '') + (s.partial ? '<br><span class="chip danger" style="min-height:22px;font-size:12px">중간 저장</span>' : '');
+      return divider + `<div class="session"><span class="muted">${esc(fmtDate(s.at))}${chips}</span><span>${num(s.first)}/${num(s.n)}${s.partial ? ` <span class="muted">(${num(s.planned)}문항 중)</span>` : ''}${num(s.second) ? ` <span class="muted">(+${num(s.second)} 재시도)</span>` : ''}${worst ? `<br><span class="muted" style="font-size:13px">틀린 쌍: ${worst}</span>` : ''}${errNote}</span><span class="pct">${num(s.pct)}%</span></div>`;
     }).join('');
   }
 
