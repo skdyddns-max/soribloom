@@ -1,8 +1,8 @@
 // 소리블룸 service worker
 // 화면·코드(html/js/css/json)는 '인터넷 먼저' → 배포하면 다음 열 때 바로 새 버전. 인터넷이 없을 때만 저장본.
 // 그림·소리는 '저장본 먼저'(파일이 바뀌면 이름이나 ?v= 가 바뀐다).
-const VERSION = 'soribloom-v13';
-const V = '?v=13';
+const VERSION = 'soribloom-v14';
+const V = '?v=14';
 const SHELL = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'css/style.css' + V, 'js/config.js' + V, 'js/words.js' + V, 'js/store.js' + V, 'js/app.js' + V];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });

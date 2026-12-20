@@ -25,13 +25,23 @@
   /* ---------- 오디오 ---------- */
   const cache = {};
   function audio(id) { if (!cache[id]) { const a = new Audio('audio/' + id + '.mp3?' + V); a.preload = 'auto'; cache[id] = a; } return cache[id]; }
+  // 낱말 속도 1~7(4 = 보통). 음높이는 그대로 두고 빠르기만 바꾼다(ㅈ·ㅉ·ㅊ 구별 단서가 음높이라서). 안내 음성(p-)은 늘 보통.
+  const RATES = { 1: 0.5, 2: 0.6, 3: 0.75, 4: 1, 5: 1.15, 6: 1.3, 7: 1.5 };
+  let speed = 4; try { speed = +localStorage.getItem('sb.speed') || 4; } catch {} if (!RATES[speed]) speed = 4;
+  const rateOf = id => (String(id).startsWith('p-') ? 1 : RATES[speed]);
   function play(id) {
     return new Promise(res => {
       const a = audio(id); let done = false; const fin = () => { if (!done) { done = true; a.onended = a.onerror = null; res(); } };
       try { a.currentTime = 0; } catch {}
+      const r = rateOf(id); a.playbackRate = r; a.defaultPlaybackRate = r; a.preservesPitch = true; a.webkitPreservesPitch = true;
       a.onended = fin; a.onerror = fin; a.play().catch(fin);
-      setTimeout(fin, 4000);
+      setTimeout(fin, 4000 / r + 1000);
     });
+  }
+  function setSpeed(v) {
+    speed = RATES[v] ? v : 4; try { localStorage.setItem('sb.speed', String(speed)); } catch {}
+    document.querySelectorAll('.speedbtn').forEach(b => b.classList.toggle('on', +b.dataset.v === speed));
+    const chip = $('#speedchip'); if (chip) { chip.textContent = `속도 ${speed}${speed < 4 ? ' · 느리게' : speed > 4 ? ' · 빠르게' : ''}`; chip.classList.toggle('hidden', speed === 4); }
   }
   // 선생님이 화면을 길게 누르면 '잠깐 멈춤' — 멈춘 동안에는 다음 단계로 넘어가지 않는다(설명할 시간). 단계 사이의 wait 에서 기다린다.
   let paused = false;
@@ -149,7 +159,7 @@
   async function clapModel(it) {   // 끊어 읽기 음성에 맞춰 손뼉 표시
     const box = $('#claps'); if (!box) return; box.innerHTML = '';
     const n = +it.target, a = audio(SB_SEG(it.word));
-    const dur = isFinite(a.duration) && a.duration > 0 ? a.duration : n * 0.7;
+    const dur = (isFinite(a.duration) && a.duration > 0 ? a.duration : n * 0.7) / RATES[speed];
     const timers = Array.from({ length: n }, (_, i) => setTimeout(() => box.insertAdjacentHTML('beforeend', '<span>👏</span>'), (i + 0.15) * dur / n * 1000));
     await play(SB_SEG(it.word)); timers.forEach(clearTimeout);
     box.innerHTML = '<span>👏</span>'.repeat(n);
@@ -200,7 +210,7 @@
     const cards = [...document.querySelectorAll('.choice')]; cards.forEach(c => c.classList.add('locked'));
     if (ok) {
       btn.classList.add('correct'); cards.filter(c => c !== btn).forEach(c => c.classList.add('dim'));
-      if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: true, second: null, rt };
+      if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: true, second: null, rt, speed };
       else log[idx].second = true;
       $('#hint').textContent = '맞았어요! 잘했어요 👏'; $('#hint').className = 'hint good';
       renderProgress(); await play(PH.correct.file); await wait(400);
@@ -208,7 +218,7 @@
     }
     btn.classList.add('wrong');
     if (attempt === 0 && config.retry) {
-      attempt = 1; log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w) };
+      attempt = 1; log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w), speed };
       $('#hint').textContent = '다시 한번 들어 볼까요?'; $('#hint').className = 'hint bad';
       await play(PH.retry.file); await wait(200);
       btn.classList.remove('wrong');
@@ -226,7 +236,7 @@
       cards.forEach(c => c.classList.remove('locked')); busy = false; t0 = Date.now(); return;
     }
     // 두 번째 오답(또는 재시도 꺼짐): 정답 보여주기
-    if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w) };
+    if (attempt === 0) log[idx] = { pair: it.pair, target: it.target, first: false, second: null, rt, firstPick: w, errType: pickType(it, w), speed };
     else log[idx].second = false;
     const good = cards.find(c => c.dataset.w === it.target); good.classList.add('correct'); btn.classList.add('dim');
     $('#hint').textContent = it.count ? `정답은 ${it.target}번이에요` : `정답은 '${it.target}'이에요`; $('#hint').className = 'hint';
@@ -258,7 +268,7 @@
     log.filter(Boolean).forEach(r => { const b = byPair[r.pair] || (byPair[r.pair] = { n: 0, first: 0, second: 0 }); b.n++; if (r.first) b.first++; else if (r.second) b.second++; });
     const first = log.filter(r => r && r.first).length, second = log.filter(r => r && !r.first && r.second).length;
     const done = log.filter(Boolean);
-    return { code: config.code, nick: config.nick || '', at: startedAt || new Date().toISOString(), sid, stage: stageKey(), partial: !finished, planned: items.length, n: done.length, choices: +config.choices === 3 ? 3 : 2, first, second, pct: Math.round(first / Math.max(1, log.filter(Boolean).length) * 100), items: log.filter(Boolean), byPair, ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') };
+    return { code: config.code, nick: config.nick || '', at: startedAt || new Date().toISOString(), sid, stage: stageKey(), partial: !finished, planned: items.length, n: done.length, choices: +config.choices === 3 ? 3 : 2, first, second, speeds: [...new Set(log.filter(Boolean).map(r => r.speed || 4))], pct: Math.round(first / Math.max(1, log.filter(Boolean).length) * 100), items: log.filter(Boolean), byPair, ver: (typeof SB_VER !== 'undefined' ? SB_VER : '1') };
   }
   async function finish() {
     finished = true; setPaused(false);
@@ -323,11 +333,15 @@
     // 길게 누르기(0.6초) → 잠깐 멈춤. 다시 짧게 누르면 그림 소리, '계속하기'로 이어 가기.
     const play$ = $('#s-play'); let pressT = null;
     const startPress = e => { if (paused || play$.classList.contains('hidden')) return; clearTimeout(pressT); pressT = setTimeout(() => { suppressClick = true; setPaused(true); }, 600); };
-    const endPress = () => clearTimeout(pressT);
+    // 길게 누른 손가락을 뗄 때 생기는 클릭 하나만 거른다. 그런 클릭이 안 생겼으면 곧 해제(다음 진짜 누르기가 무시되지 않게)
+    const endPress = () => { clearTimeout(pressT); if (suppressClick) setTimeout(() => { suppressClick = false; }, 350); };
     play$.addEventListener('pointerdown', startPress);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => play$.addEventListener(ev, endPress));
     play$.addEventListener('contextmenu', e => e.preventDefault());
     $('#btn-resume').onclick = () => setPaused(false);
+    document.querySelectorAll('.speedbtn').forEach(b => b.onclick = e => { e.stopPropagation(); setSpeed(+b.dataset.v); });
+    $('#speedchip').onclick = () => setSpeed(4);
+    setSpeed(speed);
     // 연습 도중 화면을 떠나면(앱 전환·닫기) 지금까지 푼 것을 '중간 저장'으로 남긴다(5문항 이상). 끝까지 하면 완료 기록이 같은 세션 번호로 대신한다.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'hidden' || finished || !sid || config.demo) return;

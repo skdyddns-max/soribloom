@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 <main class="practice">
@@ -41,6 +41,7 @@
   <section id="s-play" class="hidden">
     <div class="row between" style="margin-bottom:4px">
       <span class="chip wash" id="counter">1 / 10</span>
+      <button class="chip warn hidden" id="speedchip" title="누르면 보통 속도로">속도 4</button>
       <span class="muted">🌱 소리블룸</span>
     </div>
     <div class="progress" id="progress"></div>
@@ -81,13 +82,18 @@
 </main>
 <div id="pausebar" class="pausebar hidden" role="dialog" aria-label="잠깐 멈춤">
   <div class="pb-title">⏸ 잠깐 멈춤</div>
-  <div class="pb-sub">그림을 누르면 그 낱말을 다시 들려줘요</div>
+  <div class="pb-sub">속도를 고른 뒤 그림을 누르면 그 속도로 들려줘요</div>
+  <div class="speedrow" role="group" aria-label="낱말 속도">
+    <span class="sp-end">느리게</span>
+    <button class="speedbtn" data-v="1">1</button><button class="speedbtn" data-v="2">2</button><button class="speedbtn" data-v="3">3</button><button class="speedbtn" data-v="4">4</button><button class="speedbtn" data-v="5">5</button><button class="speedbtn" data-v="6">6</button><button class="speedbtn" data-v="7">7</button>
+    <span class="sp-end">빠르게</span>
+  </div>
   <button class="btn big" id="btn-resume">▶ 계속하기</button>
 </div>
 <div class="toast" id="toast"></div>
-<script src="js/config.js?v=13"></script>
-<script src="js/words.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/words.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

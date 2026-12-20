@@ -203,3 +203,11 @@ table.pairs td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .pausebar .pb-title { font-size: 22px; font-weight: 800; }
 .pausebar .pb-sub { color: var(--mint); font-size: 14px; margin: 2px 0 10px; }
 .pausebar .btn { background: var(--sprout); color: var(--house); width: 100%; }
+
+/* 낱말 속도 1~7 */
+.speedrow { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 0 12px; }
+.speedrow .sp-end { font-size: 11px; color: var(--mint); white-space: nowrap; }
+.speedbtn { width: 34px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: rgba(255, 250, 242, .12); color: var(--paper); font-size: 18px; font-weight: 800; border: 2px solid rgba(255, 250, 242, .35); }
+.speedbtn[data-v="4"] { border-style: dashed; }
+.speedbtn.on { background: var(--paper); color: var(--house); border-color: var(--paper); }
+#speedchip { border: 0; cursor: pointer; }

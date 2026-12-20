@@ -129,7 +129,7 @@
       const worst = Object.entries(s.byPair || {}).filter(([, b]) => b.first < b.n).map(([id, b]) => `${lbl(id)} ${num(b.first)}/${num(b.n)}`).join(', ');
       const errs = (s.items || []).filter(i => i && !i.first), other = errs.filter(i => i.errType === 'other').length;
       const errNote = errs.length && errs.some(i => i.errType) ? `<br><span class="muted" style="font-size:12px">첫 오답 ${errs.length}개 중 비슷한 소리 혼동 ${errs.length - other} · 다른 그림 ${other}</span>` : '';
-      const chips = (num(s.choices) === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : '') + (s.partial ? '<br><span class="chip danger" style="min-height:22px;font-size:12px">중간 저장</span>' : '');
+      const chips = (num(s.choices) === 3 ? '<br><span class="chip warn" style="min-height:22px;font-size:12px">3택1</span>' : '') + (s.partial ? '<br><span class="chip danger" style="min-height:22px;font-size:12px">중간 저장</span>' : '') + ((s.speeds || []).some(v => v !== 4) ? `<br><span class="chip wash" style="min-height:22px;font-size:12px">속도 ${esc((s.speeds || []).join('·'))}</span>` : '');
       return divider + `<div class="session"><span class="muted">${esc(fmtDate(s.at))}${chips}</span><span>${num(s.first)}/${num(s.n)}${s.partial ? ` <span class="muted">(${num(s.planned)}문항 중)</span>` : ''}${num(s.second) ? ` <span class="muted">(+${num(s.second)} 재시도)</span>` : ''}${worst ? `<br><span class="muted" style="font-size:13px">틀린 쌍: ${worst}</span>` : ''}${errNote}</span><span class="pct">${num(s.pct)}%</span></div>`;
     }).join('');
   }

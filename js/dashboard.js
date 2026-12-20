@@ -117,7 +117,7 @@
     const rows = d.rs.map(s => {
       const st = SB_STAGE(s), div = prev !== null && st !== prev ? '<tr class="div"><td colspan="5">── 이전 단계 ──</td></tr>' : ''; prev = st;
       const errs = (s.items || []).filter(i => i && !i.first), other = errs.filter(i => i.errType === 'other').length;
-      return div + `<tr><td>${esc(fmt(s.at))}${s.partial ? ' <span class="partial">중간</span>' : ''}</td><td class="num">${num(s.first)}/${num(s.n)}${s.partial ? `<span class="muted"> /${num(s.planned)}</span>` : ''}</td><td class="num">${num(s.pct)}%</td><td>${num(s.choices) === 3 ? '3택1' : '2택1'}</td><td class="muted">${errs.some(i => i.errType) ? `혼동 ${errs.length - other} · 다른 그림 ${other}` : ''}</td></tr>`;
+      return div + `<tr><td>${esc(fmt(s.at))}${s.partial ? ' <span class="partial">중간</span>' : ''}</td><td class="num">${num(s.first)}/${num(s.n)}${s.partial ? `<span class="muted"> /${num(s.planned)}</span>` : ''}</td><td class="num">${num(s.pct)}%</td><td>${num(s.choices) === 3 ? '3택1' : '2택1'}${(s.speeds || []).some(v => v !== 4) ? ` · 속도 ${esc((s.speeds || []).join('·'))}` : ''}</td><td class="muted">${errs.some(i => i.errType) ? `혼동 ${errs.length - other} · 다른 그림 ${other}` : ''}</td></tr>`;
     }).join('');
     const conf = {};
     d.cur.forEach(s => (s.items || []).forEach(i => { if (i && !i.first && i.firstPick && !pairById[i.pair]?.retired) { const k = `${i.target} → ${i.firstPick}`; conf[k] = (conf[k] || 0) + 1; } }));
