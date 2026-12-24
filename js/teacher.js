@@ -19,7 +19,9 @@
   const saveKey = k => { try { localStorage.setItem(KEY_LS, k); } catch {} };
   function enter(k) { SBStore.setTeacherKey(k); $('#t-pin').classList.add('hidden'); $('#t-main').classList.remove('hidden'); boot(); }
   async function gate() {
-    const saved = getSaved();
+    let saved = getSaved();
+    // 이 맥에서 연 화면(바탕화면 앱)이면 비공개 폴더의 열쇠를 바로 읽는다 — 공개 사이트에는 이 파일이 없다(바탕화면 대시보드와 같은 방식)
+    if (!saved && ['127.0.0.1', 'localhost'].includes(location.hostname)) { try { const r = await fetch('private/teacher-key.txt', { cache: 'no-store' }); if (r.ok) saved = (await r.text()).trim(); } catch {} }
     if (saved && await SBStore.checkTeacherKey(saved) === true) return enter(saved);
     $('#t-pin').classList.remove('hidden');
     $('#pinform').onsubmit = async e => {
@@ -70,6 +72,36 @@
     $('#groups-syl').innerHTML = box('syl'); $('#groups-jong').innerHTML = box('jong'); $('#groups-cho').innerHTML = box('cho');
     $$('.gchk').forEach(g => g.onchange = () => { $$(`.pchk[data-g="${g.dataset.g}"]`).forEach(p => p.checked = g.checked); count(); });
     $$('.pchk').forEach(p => p.onchange = () => { const g = p.dataset.g; $(`.gchk[data-g="${g}"]`).checked = $$(`.pchk[data-g="${g}"]`).every(x => x.checked); count(); });
+  }
+  /* 아티렌즈에서 넘어온 소리 짝(?pre=ㅈ>ㄷ,받침ㄱ,받침ㅇ>ㄴ) → 맞는 대립쌍을 미리 골라 둔다. 주소에는 소리 짝만 있고 아이 이름은 없다. */
+  const JREP = { 'ㄲ': 'ㄱ', 'ㅋ': 'ㄱ', 'ㅅ': 'ㄷ', 'ㅆ': 'ㄷ', 'ㅈ': 'ㄷ', 'ㅊ': 'ㄷ', 'ㅌ': 'ㄷ', 'ㅎ': 'ㄷ', 'ㅍ': 'ㅂ' };
+  const jrep = c => JREP[c] || c;
+  function contrast(a, b) {      // 두 낱말이 딱 한 자리만 다를 때 그 대립을 글자로: 'ㅈ>ㄷ' · '받침ㄱ' · '받침ㅇ>ㄴ'
+    const A = [...a].map(SB_JAMO), B = [...b].map(SB_JAMO); if (A.length !== B.length) return [];
+    const d = []; A.forEach((x, i) => [0, 1, 2].forEach(k => { if ((x[k] || '') !== (B[i][k] || '')) d.push([k, x[k] || '', B[i][k] || '']); }));
+    if (d.length !== 1) return [];
+    const [k, x, y] = d[0];
+    if (k === 0) return [x + '>' + y, y + '>' + x];
+    if (k === 2) return (!x || !y) ? ['받침' + jrep(x || y)] : ['받침' + jrep(x) + '>' + jrep(y), '받침' + jrep(y) + '>' + jrep(x)];
+    return [];
+  }
+  function prefill() {
+    const want = (new URLSearchParams(location.search).get('pre') || '').split(',').map(t => t.trim()).filter(t => /^(받침)?[ㄱ-ㅎ](>[ㄱ-ㅎ])?$/.test(t)).slice(0, 30);
+    if (!want.length) return;
+    const hit = new Set(), ids = new Set();
+    PAIRS.filter(p => !p.retired && !p.count).forEach(p => {
+      const ws = [p.a, p.b, p.c].filter(Boolean), cs = new Set();
+      ws.forEach((x, i) => ws.slice(i + 1).forEach(y => contrast(x, y).forEach(c => cs.add(c))));
+      want.forEach(t => { if (cs.has(t)) { hit.add(t); ids.add(p.id); } });
+    });
+    $$('.pchk').forEach(p => p.checked = ids.has(p.value));
+    $$('.gchk').forEach(g => g.checked = $$(`.pchk[data-g="${g.dataset.g}"]`).every(x => x.checked));
+    count(); showTab('new');
+    const miss = want.filter(t => !hit.has(t)), note = document.createElement('div');
+    note.id = 'prenote'; note.style.cssText = 'background:#FFF4D6;border:1px solid #E0A800;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:15px;line-height:1.6';
+    note.innerHTML = `<b>아티렌즈에서 넘어온 소리</b>: ${want.map(esc).join(' · ')}<br>` + (ids.size ? `맞는 대립쌍 <b>${ids.size}개</b>를 골라 두었어요. 별칭을 쓰고 저장하면 링크가 만들어져요.` : '맞는 대립쌍이 아직 없어요. 아래에서 직접 골라 주세요.')
+      + (miss.length && ids.size ? `<br><span style="color:#8a6d00">소리블룸에 아직 없는 대립: ${miss.map(esc).join(' · ')}</span>` : '');
+    $('#formtitle').after(note);
   }
   function selected() { return $$('.pchk:checked').map(p => p.value); }
   function count() { const n = selected().length; $('#selcount').textContent = n ? `선택된 대립쌍 ${n}개` : '대립쌍을 1개 이상 선택해 주세요.'; }
@@ -136,6 +168,7 @@
 
   async function boot() {
     renderGroups(); fillForm(null);
+    prefill();
     $$('.tabs button').forEach(b => b.onclick = () => { if (b.dataset.tab === 'new') fillForm(null); showTab(b.dataset.tab); });
     $('#save').onclick = save; $('#cancel').onclick = () => showTab(current ? 'detail' : 'list');
     $('#refresh').onclick = loadList;
