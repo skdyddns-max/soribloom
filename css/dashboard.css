@@ -36,3 +36,14 @@
 #detail tr.div td { background: var(--paper); color: var(--ink-muted); font-size: 12px; }
 #detail .partial { color: var(--danger); font-size: 12px; font-weight: 700; }
 @media (max-width: 860px) { .summary { grid-template-columns: repeat(2, 1fr); } #detail .cols { grid-template-columns: 1fr; } }
+/* 다음 단계 추천·옛 앱·소식지 */
+.kid .next { font-size: 13px; font-weight: 700; margin: 6px 0 2px; padding: 6px 10px; border-radius: 10px; }
+.kid .next.up { background: var(--wash); color: var(--green); }
+.kid .next.down { background: var(--danger-wash); color: var(--danger); }
+.sig.old { background: var(--warn-wash); color: var(--warn-ink); }
+.nextbox { margin: 8px 0; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.6; }
+.nextbox.up { background: var(--wash); }
+.nextbox.down { background: var(--danger-wash); }
+.nextbox.old { background: var(--warn-wash); }
+.nextbox .btn { margin-left: 6px; vertical-align: middle; }
+.newsbox { white-space: pre-wrap; font-family: inherit; font-size: 15px; line-height: 1.7; background: var(--paper); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }

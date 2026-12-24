@@ -134,7 +134,7 @@ window.SBStore = (function () {
     enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
     dec: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))),
   };
-  function encodeConfig(c) { return b64u.enc(JSON.stringify(c)); }
+  function encodeConfig(c) { return b64u.enc(JSON.stringify({ ...c, prev: undefined, prev_at: undefined })); }   // 되돌리기용 이전 설정(prev)은 링크에 넣지 않는다
   function decodeConfig(s) { try { return JSON.parse(b64u.dec(s)); } catch { return null; } }
   function childLink(config) {
     const base = location.href.replace(/[^/]*$/, '').replace(/teacher\.html.*$/, '');

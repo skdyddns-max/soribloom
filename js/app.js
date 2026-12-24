@@ -19,7 +19,7 @@
     config.pairs = (config.pairs || []).filter(id => pairById[id] && !pairById[id].retired);
     if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong' && !p.retired && !['lc', 'cc'].includes(p.group)).map(p => p.id);
     // 서버에 최신 설정이 있으면 갱신(선생님이 목표를 바꾼 경우)
-    if (code && !config.demo) SBStore.getChild(code).then(c => { if (c && c.updated && c.updated > (config.updated || 0)) { config = { ...SB_DEFAULTS, ...c, pairs: (c.pairs || []).filter(id => pairById[id] && !pairById[id].retired) }; if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong' && !p.retired && !['lc', 'cc'].includes(p.group)).map(p => p.id); } });
+    if (code && !config.demo) SBStore.getChild(code).then(c => { if (c && c.updated && c.updated > (config.updated || 0)) { config = { ...SB_DEFAULTS, ...c, pairs: (c.pairs || []).filter(id => pairById[id] && !pairById[id].retired) }; if (!config.pairs.length) config.pairs = PAIRS.filter(p => p.kind === 'jong' && !p.retired && !['lc', 'cc'].includes(p.group)).map(p => p.id); if (!$('#s-start').classList.contains('hidden')) renderStart(); } });
   }
 
   /* ---------- 오디오 ---------- */
@@ -281,6 +281,7 @@
       return `<tr><td>${SB_PAIR_LABEL(p)}</td><td class="num">${b.first}${b.second ? `<span class="muted"> (+${b.second})</span>` : ''} / ${b.n}</td><td style="width:38%"><div class="bar ${pct < 60 ? 'low' : ''}"><b style="width:${pct}%"></b></div></td></tr>`;
     }).join('');
     play(PH.done.file);
+    $('#stamps-end').innerHTML = config.demo ? '' : stampsHTML(s, true);
     renderTrend(s);
     if (config.demo) { $('#sync').innerHTML = '<div class="notice">체험 모드예요. 선생님이 만든 링크로 열면 결과가 자동 전송돼요.</div>'; return; }
     $('#sync').innerHTML = '<div class="notice">결과 전송 중…</div>';
@@ -307,6 +308,31 @@
     const msg = diff > 0 ? `지난번보다 ${diff}%p 올랐어요 📈` : diff < 0 ? `지난번보다 ${-diff}%p 내려갔어요. 괜찮아요, 다음에 또 해 봐요` : '지난번과 같아요. 꾸준히 잘하고 있어요';
     box.innerHTML = `<h3 style="margin-top:14px">지금까지의 연습</h3><div class="trend">${hist.map(h => `<div class="tcol"><span class="tv">${h.pct}</span><b class="${h.pct < 60 ? 'low' : ''}${h === s ? ' now' : ''}" style="height:${Math.max(6, h.pct)}%"></b><span class="td">${new Date(h.at).getMonth() + 1}/${new Date(h.at).getDate()}</span></div>`).join('')}</div><p style="text-align:center;font-weight:700;margin-top:8px">${msg}</p>`;
   }
+  /* ---------- 이번 주 연습 도장판 ---------- 연습한 날(5문항 이상, 중간 저장 포함)에 도장. 이 폰 기록 + 서버 기록. */
+  let serverHist = [];
+  const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  function practicedDays(extra) {
+    const days = new Set();
+    [...SBStore.localHistory(config.code), ...serverHist, ...(extra ? [extra] : [])].forEach(h => {
+      if (!h || h.kind === 'open' || !(+h.n >= 5) || isNaN(Date.parse(h.at))) return; days.add(dayKey(new Date(h.at)));
+    });
+    return days;
+  }
+  function stampsHTML(extra, popToday) {
+    const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const days = practicedDays(extra), names = ['월', '화', '수', '목', '금', '토', '일'];
+    let count = 0;
+    const cells = names.map((nm, i) => {
+      const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), on = days.has(dayKey(d)), today = dayKey(d) === dayKey(now);
+      if (on) count++;
+      return `<div class="stp${on ? ' on' : ''}${today ? ' today' : ''}${on && today && popToday ? ' pop' : ''}"><span class="sd">${nm}</span><span class="ss" aria-label="${on ? '연습함' : '아직'}">${on ? '🌼' : ''}</span></div>`;
+    }).join('');
+    return `<div class="stampbox"><div class="stamps">${cells}</div><p class="stampmsg">${count ? `이번 주 <b>${count}번</b> 연습했어요${count >= 5 ? ' 🎉' : ''}` : '오늘 첫 도장을 받아 봐요!'}</p></div>`;
+  }
+  function loadServerHist() {
+    if (config.demo || !config.code) return;
+    SBStore.listResults(config.code).then(r => { if (r && r.online) { serverHist = r.results || []; if (!$('#s-start').classList.contains('hidden')) $('#stamps-start').innerHTML = stampsHTML(); } }).catch(() => {});
+  }
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
 
   /* ---------- 시작 화면 ---------- */
@@ -319,11 +345,12 @@
     $('#setinfo').textContent = `한 번에 ${config.n}문항 · 대립쌍 ${config.pairs.length}개`;
     const hist = SBStore.localHistory(config.code);
     $('#history').innerHTML = hist.length ? `<p class="muted">최근 기록: ${hist.slice(0, 5).map(h => `${new Date(h.at).getMonth() + 1}/${new Date(h.at).getDate()} ${Math.round(+h.pct) || 0}%`).join(' · ')}</p>` : '';
+    $('#stamps-start').innerHTML = config.demo ? '' : stampsHTML();
     if (config.demo) $('#demo').classList.remove('hidden');
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    await loadConfig(); renderStart(); show('start');
+    await loadConfig(); renderStart(); show('start'); loadServerHist();
     $('#speaker').innerHTML = SPK + '<span>다시 듣기</span>';
     $('#btn-start').onclick = startSet;
     $('#speaker').onclick = () => { if (!busy) { busy = true; sayTarget().then(() => { busy = false; }); } };
